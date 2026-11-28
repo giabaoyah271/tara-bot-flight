@@ -36,3 +36,26 @@ class Store:
 
     def history(self, ident):
         return self.call("GET","tara_prices",{"watch_id":"eq."+str(ident),"select":"observed_at,price,status","order":"observed_at.desc","limit":1000})
+
+    def public_snapshot(self,kind):
+        if kind not in ("flights","products"):
+            raise ServiceError("Loại bản công bố không hợp lệ.")
+        rows=self.call("GET","tara_public_snapshots",{"kind":"eq."+kind,"select":"payload","limit":1})
+        return rows[0]["payload"] if rows else None
+
+    def publish_snapshot(self,kind,snapshot):
+        if kind not in ("flights","products"):
+            raise ServiceError("Loại bản công bố không hợp lệ.")
+        # Single owner; replace existing row atomically via PostgREST upsert.
+        headers={**self.headers,"Prefer":"resolution=merge-duplicates,return=minimal"}
+        try:
+            r=httpx.post(self.url+"tara_public_snapshots",headers=headers,
+                         params={"on_conflict":"kind"},json={"kind":kind,"payload":snapshot},timeout=20)
+            r.raise_for_status()
+        except httpx.HTTPError:
+            raise ServiceError("Không lưu được bản công bố. Kiểm tra migration Supabase.") from None
+
+    def remove_snapshot(self,kind):
+        if kind not in ("flights","products"):
+            raise ServiceError("Loại bản công bố không hợp lệ.")
+        self.call("DELETE","tara_public_snapshots",{"kind":"eq."+kind})

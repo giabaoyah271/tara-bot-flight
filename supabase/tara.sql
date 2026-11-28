@@ -19,3 +19,12 @@ alter table public.tara_prices enable row level security;
 revoke all on public.tara_watches, public.tara_prices from anon, authenticated, public;
 grant select,insert,update,delete on public.tara_watches, public.tara_prices to service_role;
 grant usage,select on sequence public.tara_prices_id_seq to service_role;
+
+-- TF-W01.1: explicit public snapshots; server-only access.
+create table if not exists public.tara_public_snapshots (
+ kind text primary key check(kind in ('flights','products')),
+ payload jsonb not null
+);
+alter table public.tara_public_snapshots enable row level security;
+revoke all on public.tara_public_snapshots from anon, authenticated, public;
+grant select,insert,update,delete on public.tara_public_snapshots to service_role;
