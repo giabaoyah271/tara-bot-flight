@@ -1,26 +1,26 @@
-name: Flight Monitor
-
+name: Tara Web Price Monitor
 on:
   schedule:
-    - cron: "0 2 * * *"  # 9AM Vietnam (UTC+7)
-  workflow_dispatch:      # cho phép chạy tay
-
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tara-web-monitor
+  cancel-in-progress: false
 jobs:
   monitor:
+    if: github.ref == 'refs/heads/web-v2'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Install dependencies
-        run: pip install httpx
-
-      - name: Check flights & send alert
+      - run: pip install "httpx>=0.27,<1"
+      - run: python -m webflight.monitor
         env:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
-          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python scripts/monitor.py
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
