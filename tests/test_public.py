@@ -1,5 +1,8 @@
 import unittest
 import hashlib
+from pathlib import Path
+
+APP = str(Path(__file__).resolve().parents[1] / 'app.py')
 from unittest.mock import Mock,patch
 from streamlit.testing.v1 import AppTest
 from webflight.public import make_snapshot,MemoryBoard,SessionSearchCache
@@ -27,7 +30,7 @@ class PublicTests(unittest.TestCase):
         self.assertEqual(f.call_count,3)
     def test_guest_navigation(self):
         with patch("webflight.api.Serp") as serp, patch("webflight.store.Store") as db:
-            at=AppTest.from_file("app.py",default_timeout=20)
+            at=AppTest.from_file(APP,default_timeout=20)
             at.secrets["OWNER_PASSWORD_SHA256"]=""
             at.secrets["SUPABASE_URL"]=""
             at.secrets["SUPABASE_KEY"]=""
@@ -40,7 +43,7 @@ class PublicTests(unittest.TestCase):
                 self.assertFalse(any(x.label in ("Tìm chuyến bay","Tìm giá","Kiểm tra giá ngay") for x in at.button))
             serp.assert_not_called(); db.assert_not_called()
     def test_owner_login_logout(self):
-        at=AppTest.from_file("app.py",default_timeout=20)
+        at=AppTest.from_file(APP,default_timeout=20)
         at.secrets["OWNER_PASSWORD_SHA256"]=hashlib.sha256(b"test-password").hexdigest()
         at.run()
         at.text_input[0].set_value("test-password")
